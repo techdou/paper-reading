@@ -1,72 +1,76 @@
-# Paper Reading Skill | 论文协作阅读 Skill
+# Paper Reading Skill
 
-[English](#english) | [中文](#中文)
+面向 Agent 的具体论文解读 Skill。它不把论文逐段翻译一遍，而是先恢复作者的研究逻辑、检查实验能否支撑主张，再决定是否投入方法、公式、补充材料和官方仓库的精读。
 
----
+## 适用范围
 
-<a id="english"></a>
-## English
+本 Skill 只处理已经明确的一篇论文，或少量明确命名、需要直接比较的论文。论文可以通过 PDF、标题、DOI、arXiv 页面或官方论文页提供。
 
-A portable Agent Skill for **purpose-first paper interpretation** and structured long-form HTML generation. Point it at a concrete paper (PDF / arXiv / repo / report) and it produces an annotated, navigable HTML dashboard with formula cards, SVG/Mermaid diagrams, and an annotation write-back bridge.
+典型任务包括：
 
-### What it does
+- 快速判断论文讲什么、是否值得精读；
+- 梳理作者的核心想法与端到端处理流程；
+- 审查实验设置、基线、公平性、消融和复现风险；
+- 解释指定 Figure、模块、公式和训练目标；
+- 结合论文官方 repo 整理复现清单；
+- 整理成组会或教学讲解；
+- 修订由本 Skill 生成的 paper-reading HTML。
 
-- Interprets a specific paper into a purpose-first explanation (not a literature search tool)
-- Renders structured long-form HTML with KaTeX formulas and Mermaid diagrams
-- Supports annotation write-back via a local bridge script
-- Validates output HTML against a strict contract before delivery
+不适用于泛文献搜索、批量论文收集、URL/DOI 核验、全文翻译、通用学术写作、独立 GitHub review、正式审稿意见或普通网页开发。
 
-### When to use
-
-- "Help me read this paper"
-- "Explain this arXiv preprint"
-- "Turn this repo's README into a paper-style explainer"
-- You have a concrete paper/material in hand and want structured understanding
-
-### Project structure
+## 目录结构
 
 ```text
 paper-reading/
-├── SKILL.md                         Routing rules and hard constraints
-├── agents/openai.yaml               OpenAI/Codex display and default prompt
-├── docs/01-paper-prompt.md          Paper interpretation methodology
-├── docs/02-html-contract.md         HTML collaboration contract
-├── docs/03-layout-standard.md       Page layout standard
-├── docs/04-katex-setup.md           KaTeX formula rendering integration
-├── docs/05-mermaid-diagrams.md      Mermaid UML diagram integration
-├── examples/minimal-paper.html      Minimal runnable HTML example
-└── scripts/
-    ├── bridge.py                    Local annotation write-back script
-    └── validate_paper_html.py       HTML quality validation script
+├── SKILL.md
+├── agents/openai.yaml
+├── references/
+│   ├── reading-workflow.md
+│   ├── output-contracts.md
+│   ├── evidence-quality.md
+│   ├── remote-sensing.md
+│   ├── html-contract.md
+│   ├── html-layout.md
+│   ├── katex.md
+│   └── mermaid.md
+├── assets/minimal-paper.html
+├── scripts/
+│   ├── validate_skill.py
+│   ├── validate_paper_html.py
+│   └── bridge.py
+├── evals/evals.json
+└── tests/smoke_test.py
 ```
 
----
+`SKILL.md` 只保留触发边界、核心决策和资源路由；详细方法、输出模板和 HTML 规范按需加载，减少上下文占用。
 
-<a id="中文"></a>
-## 中文
+## 验证
 
-可移植 Agent Skill，用于**目的导向的论文解读**与结构化长文 HTML 生成。指向一篇具体论文（PDF / arXiv / repo / 报告），产出带批注、可导航的 HTML 看板，包含公式卡片、SVG/Mermaid 图，以及标注回写桥接。
+```bash
+python3 scripts/validate_skill.py . --json
+python3 tests/smoke_test.py
+python3 scripts/validate_paper_html.py assets/minimal-paper.html --contract --strict --json
+```
 
-### 核心功能
+若环境已安装 Agent Skills 官方参考验证器，也可以运行：
 
-- 把具体论文解读为目的优先的解释（不是文献检索工具）
-- 渲染结构化长文 HTML，支持 KaTeX 公式与 Mermaid 图
-- 通过本地桥接脚本支持标注写回
-- 交付前按严格契约校验输出 HTML
+```bash
+skills-ref validate .
+```
 
-### 触发场景
+## HTML bridge
 
-- "帮我读这篇论文"
-- "解释一下这个 arXiv 预印本"
-- "把这个 repo 的 README 做成论文式讲解"
-- 手头有具体论文/材料，想要结构化理解
+Bridge 默认只绑定 `127.0.0.1`。绑定非回环地址时必须提供 token；浏览器 Origin 默认只允许 `null`、当前本地端口的 `127.0.0.1` 和 `localhost`。
 
----
+```bash
+python3 scripts/bridge.py \
+  --page /absolute/path/to/paper.html \
+  --log /absolute/path/to/requests.jsonl \
+  --token <local-token>
+```
 
-## Provenance & License | 来源与协议
+## 版本
 
-This skill is **forked and adapted** from [`Agentchengfeng/paper-reading-skills`](https://github.com/Agentchengfeng/paper-reading-skills) by **成峰 / AI产品自由**, licensed under **Apache License 2.0**.
+当前版本：`1.1.0`。
 
-本 skill **fork 并改编自** [`Agentchengfeng/paper-reading-skills`](https://github.com/Agentchengfeng/paper-reading-skills)，原作者 **成峰 / AI产品自由**，遵循 **Apache License 2.0** 协议。
-
-See [LICENSE](./LICENSE) and [NOTICE.md](./NOTICE.md) for full terms.
+本项目基于 `Agentchengfeng/paper-reading-skills` 深度改编，协议与来源见 `LICENSE` 和 `NOTICE.md`。

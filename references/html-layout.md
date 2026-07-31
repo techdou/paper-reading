@@ -14,14 +14,16 @@ pos: paper-reading 的页面版式标准
 
 ## 首屏
 
-- 先出现研究目的，再出现核心结论。
-- 标题克制，副标题说明阅读对象和问题边界。
-- 不做营销 hero，不做卡片仪表盘。
+- 先出现一句话结论，再说明研究问题、作者核心动作和实验可信度。
+- 提供明确阅读建议：推荐精读、选择性精读、背景参考或暂不投入。
+- 标题克制，副标题说明阅读对象、任务边界和材料来源。
+- 不做营销 hero，不做装饰性仪表盘，不让版式取代内容判断。
 
 ## 阅读地图
 
-- 左侧是内容阅读地图，不是机械章节列表。
-- 地图入口按当次论文生成，覆盖目的、背景、瓶颈、动作、证据、边界。
+- 左侧是阅读决策地图，不是论文原始章节目录。
+- 优先覆盖：结论、论文地图、Abstract、Experiment、作者论证、方法、技术位置、综合评价。
+- 未进入方法精读时，不显示空的 Approach 或公式章节。
 - 空间不足时收起为左边缘浮窗。
 
 ## 版面
@@ -49,7 +51,7 @@ pos: paper-reading 的页面版式标准
 ## 公式
 
 - 核心公式使用独立的教科书式解释框（`formula-card`），不混在普通段落里。
-- 公式本体采用 KaTeX 双层渲染：`equation-rendered`（数学排版）优先显示，`equation-plain`（纯文字）用于回退和无障碍。详见 `docs/04-katex-setup.md`。
+- 公式本体采用 KaTeX 双层渲染：`equation-rendered`（数学排版）优先显示，`equation-plain`（纯文字）用于回退和无障碍。详见 [katex.md](katex.md)。
 - 解释框包含：公式本体（双层）、公式在回答什么问题、变量表、直觉读法。
 - `data-katex` 属性必须填原始 LaTeX 源码（如 `\frac{a}{b}`），由前端 KaTeX 自动渲染。
 - 变量表用清晰的符号列和解释列，移动端可改成单列。
@@ -70,7 +72,7 @@ pos: paper-reading 的页面版式标准
 
 ## Mermaid UML 图
 
-- 类继承、接口实现、调用时序使用 `mermaid-figure uml-class` / `mermaid-figure uml-sequence`，详见 `docs/05-mermaid-diagrams.md`。
+- 类继承、接口实现、调用时序使用 `mermaid-figure uml-class` / `mermaid-figure uml-sequence`，详见 [mermaid.md](mermaid.md)。
 - Mermaid 图的容器宽度跟正文一致，和 `svg-figure` 一样不进右侧批注区。
 - 图后必须跟 `read-guide`，解释 UML 符号含义（继承箭头、菱形、生命线）。
 - `<pre class="mermaid">` 内的 `<` 必须写成 `&lt;`，否则浏览器当成 HTML 标签吃掉。
@@ -78,5 +80,5 @@ pos: paper-reading 的页面版式标准
 
 ## 验证
 
-- 修改 HTML 后，用 Codex 内置浏览器刷新 localhost 页面。
+- 修改 HTML 后，使用当前 Agent 环境可用的浏览器自动化或本地预览服务器检查真实渲染。
 - 验证至少覆盖：新文案存在、批注数量对齐、无重叠、主要断点可读。

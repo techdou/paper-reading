@@ -15,7 +15,7 @@
 
 用法：
   python3 scripts/validate_paper_html.py path/to/paper.html
-  python3 scripts/validate_paper_html.py docs/ --recursive
+  python3 scripts/validate_paper_html.py dist/ --recursive
   python3 scripts/validate_paper_html.py path/to/paper.html --contract --strict --json
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 # 公式关系图的允许色板（蓝=输入/橙=中间/绿=结果/灰=组成 + 黑墨/白底）
 ALLOWED_FIGURE_COLORS = {

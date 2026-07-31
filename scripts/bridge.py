@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import html
+import hmac
 import json
 import re
 from datetime import datetime, timezone
@@ -498,17 +499,24 @@ def undo_last_mark(page_path, log_path, mark_id=None):
 
 
 class PaperBridgeHandler(BaseHTTPRequestHandler):
-    server_version = "PaperReadingBridge/2.1"
+    server_version = "PaperReadingBridge/2.2"
 
     def token_ok(self):
-        """可选本地 token。未配置 token 时保持向后兼容；配置后所有接口都要带 token。"""
+        """Validate the optional local token using constant-time comparison."""
         expected = getattr(self.server, "token", None)
         if not expected:
             return True
         provided = self.headers.get("X-Paper-Bridge-Token") or self.headers.get("Authorization", "")
         if provided.startswith("Bearer "):
             provided = provided[7:].strip()
-        return provided == expected
+        return hmac.compare_digest(str(provided), str(expected))
+
+    def origin_ok(self):
+        """Restrict browser access to explicitly allowed origins."""
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True
+        return origin in getattr(self.server, "allowed_origins", set())
 
     def require_token(self):
         if self.token_ok():
@@ -517,8 +525,11 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
         return False
 
     def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        origin = self.headers.get("Origin")
+        if origin and self.origin_ok():
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Paper-Bridge-Token, Authorization")
         super().end_headers()
 
@@ -531,9 +542,15 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        if not self.origin_ok():
+            self.write_json({"ok": False, "error": "origin not allowed"}, status=403)
+            return
         self.write_json({"ok": True})
 
     def do_GET(self):
+        if not self.origin_ok():
+            self.write_json({"ok": False, "error": "origin not allowed"}, status=403)
+            return
         if not self.require_token():
             return
         path = urlparse(self.path).path
@@ -555,6 +572,9 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
         self.write_json({"ok": False, "error": "not found"}, status=404)
 
     def do_POST(self):
+        if not self.origin_ok():
+            self.write_json({"ok": False, "error": "origin not allowed"}, status=403)
+            return
         if not self.require_token():
             return
         path = urlparse(self.path).path
@@ -564,6 +584,9 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
 
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > self.server.max_body_bytes:
+                self.write_json({"ok": False, "error": "request body size is invalid"}, status=413)
+                return
             raw = self.rfile.read(length).decode("utf-8")
             item = json.loads(raw)
         except Exception as exc:
@@ -586,6 +609,9 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         """撤销接口:DELETE /__paper_undo 删最近一条;带 ?id=mark-xxx 删指定一条。"""
+        if not self.origin_ok():
+            self.write_json({"ok": False, "error": "origin not allowed"}, status=403)
+            return
         if not self.require_token():
             return
         parsed = urlparse(self.path)
@@ -610,12 +636,25 @@ class PaperBridgeHandler(BaseHTTPRequestHandler):
 
 
 class PaperBridgeServer(ThreadingHTTPServer):
-    def __init__(self, server_address, handler_class, *, endpoint, page_path, log_path, token=None):
+    def __init__(
+        self,
+        server_address,
+        handler_class,
+        *,
+        endpoint,
+        page_path,
+        log_path,
+        token=None,
+        allowed_origins=None,
+        max_body_bytes=1_048_576,
+    ):
         super().__init__(server_address, handler_class)
         self.endpoint = endpoint
         self.page_path = Path(page_path).expanduser() if page_path else None
         self.log_path = Path(log_path).expanduser()
         self.token = token
+        self.allowed_origins = set(allowed_origins or ())
+        self.max_body_bytes = int(max_body_bytes)
 
 
 def main():
@@ -625,8 +664,29 @@ def main():
     parser.add_argument("--endpoint", default="/__paper_annotation")
     parser.add_argument("--page", required=True, help="HTML file to update.")
     parser.add_argument("--log", default="paper_annotation_requests.jsonl")
-    parser.add_argument("--token", default=None, help="Optional local bridge token. If set, requests must include X-Paper-Bridge-Token or Authorization: Bearer <token>.")
+    parser.add_argument("--token", default=None, help="Optional local bridge token. Required when binding beyond loopback.")
+    parser.add_argument(
+        "--allow-origin",
+        action="append",
+        default=[],
+        help="Allowed browser Origin. Repeat for multiple origins. Defaults to file:// (Origin null) and local bridge origins.",
+    )
+    parser.add_argument("--max-body-bytes", type=int, default=1_048_576)
     args = parser.parse_args()
+
+    loopback_hosts = {"127.0.0.1", "localhost", "::1"}
+    if args.host not in loopback_hosts and not args.token:
+        parser.error("--token is required when --host is not loopback")
+    if args.max_body_bytes < 1024:
+        parser.error("--max-body-bytes must be at least 1024")
+
+    allowed_origins = set(args.allow_origin)
+    if not allowed_origins:
+        allowed_origins.update({
+            "null",
+            f"http://127.0.0.1:{args.port}",
+            f"http://localhost:{args.port}",
+        })
 
     server = PaperBridgeServer(
         (args.host, args.port),
@@ -635,13 +695,16 @@ def main():
         page_path=args.page,
         log_path=args.log,
         token=args.token,
+        allowed_origins=allowed_origins,
+        max_body_bytes=args.max_body_bytes,
     )
     print(f"Paper reading bridge: http://{args.host}:{args.port}{args.endpoint}")
     print(f"Health: http://{args.host}:{args.port}/healthz")
     if args.token:
         print("Token auth: enabled; send X-Paper-Bridge-Token or Authorization: Bearer <token>")
     else:
-        print("Token auth: disabled; use --token for safer local write-back")
+        print("Token auth: disabled on loopback only; use --token for stronger local protection")
+    print(f"Allowed origins: {', '.join(sorted(allowed_origins))}")
     print(f"Request log: {Path(args.log).expanduser()}")
     print(f"HTML page: {Path(args.page).expanduser()}")
     server.serve_forever()

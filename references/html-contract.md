@@ -8,21 +8,38 @@ pos: paper-reading 的 HTML 协作契约
 
 ## 结构
 
+完整论文阅读页优先采用“快读判断 → 证据检查 → 定向精读”的内容顺序：
+
 ```text
 paper-doc
 ├── paper-sidebar      内容阅读地图
 └── paper-main         正文长文
-    ├── section#thesis
-    ├── section#concepts
-    ├── section#problem-chain
-    ├── section#mechanism
-    ├── section#evidence
-    ├── section#limits
-    ├── section#sources
-    └── section#paper-mark-panel
+    ├── section#thesis             一句话结论与研究定位
+    ├── section#quick-map          Step 0 论文地图
+    ├── section#abstract           问题、方法、效果、待验证问题
+    ├── section#experiment         实验设置、基线、结果、消融与风险
+    ├── section#introduction       作者论证链
+    ├── section#approach           方法、模块和公式
+    ├── section#related-work       技术路线与论文位置
+    ├── section#verdict            综合评价与阅读决策
+    ├── section#sources            来源与证据标记
+    └── section#paper-mark-panel   划线问题与补充解释
 ```
 
-稳定 `section id` 用于写回标记和刷新定位；入口文案按当次论文生成。
+最小页面可以合并相邻 section，但必须保留 `thesis`、`sources`、`paper-mark-panel`，并为主要正文区域提供稳定 `section id`。旧版 `concepts`、`mechanism`、`evidence`、`limits` id 仍可继续使用。
+
+
+## 内容生成顺序
+
+HTML 只是阅读结果的呈现层，不能反过来主导论文分析。生成页面前先按 [reading-workflow.md](reading-workflow.md) 完成：
+
+```text
+快速扫读 → Abstract → 框架图/Conclusion → Experiment → 阅读决策
+```
+
+只有在论文值得继续或用户明确要求时，才展开 Introduction、Approach、公式、Related Work、附录与 repo。页面首屏优先呈现“一句话结论、作者核心想法、实验可信度和阅读建议”，不以装饰性图表代替内容判断。
+
+证据建议使用可见标签：`论文原文`、`补充材料`、`代码仓库`、`外部资料`、`解释性推断`。
 
 ## 核心类名与交互增强类名
 
@@ -72,7 +89,7 @@ paper-askbar__button
 
 核心公式使用独立 `formula-card`，不要只用普通段落解释。
 
-公式本体采用**双层渲染**：优先用 KaTeX 渲染真正的数学排版（分式、求和、矩阵、上下标），同时保留纯文字回退层用于无障碍访问和复制粘贴。当 KaTeX 不可用时（离线且无本地库），优先显示可选的预渲染 SVG 回退，否则显示纯文字回退。脚本不会在浏览器端自动生成 SVG；`formula-card__fallback-svg` 需要预先填充。详见 `docs/04-katex-setup.md`。
+公式本体采用**双层渲染**：优先用 KaTeX 渲染真正的数学排版（分式、求和、矩阵、上下标），同时保留纯文字回退层用于无障碍访问和复制粘贴。当 KaTeX 不可用时（离线且无本地库），优先显示可选的预渲染 SVG 回退，否则显示纯文字回退。脚本不会在浏览器端自动生成 SVG；`formula-card__fallback-svg` 需要预先填充。详见 [katex.md](katex.md)。
 
 ### 标准结构
 
@@ -176,7 +193,7 @@ diagram  作图理解
 
 - 类继承、接口实现、聚合组合关系使用 `mermaid-figure uml-class`。
 - 对象调用时序、前向传播流程、训练循环使用 `mermaid-figure uml-sequence`。
-- 模板和规则详见 `docs/05-mermaid-diagrams.md`。
+- 模板和规则详见 [mermaid.md](mermaid.md)。
 - **UML vs SVG 判断**：需要 UML 标准符号（`+/-/#`、空心三角、菱形、生命线）用 Mermaid；只是流程/对照/公式关系用手写 `svg-figure`。
 - `mermaid-figure` 内的 `<pre class="mermaid">` 放 Mermaid 源码；图后必须跟 `read-guide`。
 - Mermaid 源码失败时可读，因此不需要额外的纯文字回退层（与 KaTeX 的 `equation-plain` 不同）。
@@ -185,7 +202,7 @@ diagram  作图理解
 
 - 稍微复杂的内容必须进入 `svg-figure`：机制链、流程、对照、公式关系、调度逻辑、瓶颈链和概念间依赖。
 - 概念级小图使用 `svg-figure concept-visual`，图后必须跟 `read-guide`。
-- **公式之间的关系**使用 `svg-figure formula-relation`：推导链、变量依赖、损失组合、方法对比。模板和规则详见 `docs/04-katex-setup.md` 的”公式关系图”章节。单个公式用 `formula-card` + KaTeX，多个公式的关系用 `formula-relation`。
+- **公式之间的关系**使用 `svg-figure formula-relation`：推导链、变量依赖、损失组合、方法对比。模板和规则详见 [katex.md](katex.md) 的”公式关系图”章节。单个公式用 `formula-card` + KaTeX，多个公式的关系用 `formula-relation`。
 - 英文术语解释块使用 `term-bridge`，承接”英译中 / 怎么理解 / 避免误解”。
 - SVG 内只放短标签和箭头关系；完整解释放在正文段落或 `read-guide` 中。
 - 作图解释写回时，优先复用或新增相邻 SVG，而不是只新增文字批注。
@@ -204,13 +221,15 @@ GET    http://127.0.0.1:8766/requests             查看全部已记录标记
 启动：
 
 ```bash
-python3 ~/.claude/skills/paper-reading/scripts/bridge.py \
+python3 scripts/bridge.py \
   --page <HTML 绝对路径> \
   --log <annotation_requests.jsonl 绝对路径> \
   --token <local-random-token>
 ```
 
-Bridge 只负责写 JSONL、持久化高亮和插入疑问卡片，不生成解释。使用 `--token` 后，页面请求必须带 `X-Paper-Bridge-Token: <token>` 或 `Authorization: Bearer <token>`。
+Bridge 只负责写 JSONL、持久化高亮和插入疑问卡片，不生成解释。建议始终使用 `--token`；绑定 `127.0.0.1`、`localhost` 或 `::1` 之外的地址时，脚本会强制要求 token。页面请求必须带 `X-Paper-Bridge-Token: <token>` 或 `Authorization: Bearer <token>`。
+
+默认浏览器 Origin 白名单为 `null`（本地文件页）、当前端口的 `http://127.0.0.1` 和 `http://localhost`。需要其他 Origin 时显式重复传入 `--allow-origin <origin>`，不要恢复通配符 CORS。默认请求体上限为 1 MiB，可用 `--max-body-bytes` 调整。
 
 ### 撤销接口
 
@@ -237,21 +256,21 @@ DELETE http://127.0.0.1:8766/__paper_undo?id=mark-x  撤销指定 mark_id 的那
 
 ## 浏览器验证
 
-- Codex 修改 HTML 后，刷新当前 Codex 内置浏览器的 localhost 页面。
+- Agent 修改 HTML 后，使用当前运行环境可用的浏览器自动化或本地预览服务器刷新页面。
 - 普通刷新读到旧 DOM 时，追加 `_refresh=<timestamp>`。
-- 不用外部浏览器或 `file://` 结果替代自动化验证。
+- 验证必须覆盖真实渲染结果；仅检查源代码不能替代页面级验证。
 - 交付前运行质量校验脚本：
 
 ```bash
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html
+python3 scripts/validate_paper_html.py paper.html
 # 或批量校验整个目录
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py dist/ --recursive
+python3 scripts/validate_paper_html.py dist/ --recursive
 # Agent / CI wrapper 需要机器解析时
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --json
+python3 scripts/validate_paper_html.py paper.html --json
 # 检查 paper-reading HTML 协作契约
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --contract
+python3 scripts/validate_paper_html.py paper.html --contract
 # 最严格验收：检查契约，并把 warning 也当作失败
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --contract --strict --json
+python3 scripts/validate_paper_html.py paper.html --contract --strict --json
 ```
 
 默认校验三类组件问题：

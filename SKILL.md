@@ -1,119 +1,208 @@
 ---
 name: paper-reading
-description: "Use when the user asks to interpret a specific research paper, arXiv/technical report, paper repository, or an existing paper-reading HTML. Produces purpose-first paper explanations, structured long-form HTML, formula cards, SVG/Mermaid diagrams, annotation write-back, and body restructuring. Do not use for general literature search, citation verification, ordinary academic writing, or broad topic research unless a concrete paper/material has been provided."
+description: "Read and critically explain one specific research paper, or a small explicitly named set for direct comparison, together with directly associated supplementary material. Use when the user provides or identifies a concrete paper by PDF, title, DOI, or arXiv page and asks what problem it solves, the author's core idea, whether it is worth close reading, how experiments support the claims, how a figure/module/formula works, what the limitations or reproducibility risks are, or how to present it in a group meeting. The paper's official repository may be used only as supporting evidence. Also use to revise a paper-reading HTML page previously produced from that paper. Do not use for broad literature discovery, batch paper collection, URL/citation verification, full-paper translation, generic academic writing, standalone repository review, formal peer-review drafting, or general HTML development."
+license: Apache-2.0
+metadata:
+  version: "1.1.0"
+  category: "academic-research"
+  spec: "agentskills.io"
+  requires: "Concrete paper content or identifier; Python 3 is only needed for optional validation and HTML bridge scripts."
 ---
 
-# 论文协作阅读
+# Research Paper Reading
 
-## 原则
+## Activation contract
 
-- 只定义方法、结构、组件契约和执行边界，不定义某篇论文、模型、系统、指标或实验内容。
-- 具体内容必须来自当次论文材料、repo、用户补充或当前 HTML。
-- 本 Skill 不负责检索论文、独立解析 PDF 或核验参考文献；当 Agent 已经能读取论文内容、repo 或用户给出的材料时，使用本 Skill 负责解释、重组和生成 HTML。
-- `~/.codex/skills/paper-reading` 通常是 `~/.claude/skills/paper-reading` 的软链或 Windows junction；如果权限不允许，安装器会复制一份到 Codex。
+Activate this skill only when the task is anchored to a concrete research paper or a small explicitly named comparison set.
 
-## 组件
+Valid anchors include:
 
-```text
-paper-reading/
-├── SKILL.md                         路由规则与硬约束
-├── agents/openai.yaml               OpenAI/Codex 侧展示与默认提示
-├── docs/01-paper-prompt.md          论文解读方法
-├── docs/02-html-contract.md         HTML 协作契约
-├── docs/03-layout-standard.md       页面版式标准
-├── docs/04-katex-setup.md           KaTeX 公式渲染集成
-├── docs/05-mermaid-diagrams.md      Mermaid UML 图集成
-├── examples/minimal-paper.html      最小可运行 HTML 示例
-└── scripts/
-    ├── bridge.py                    本地标记写回脚本
-    └── validate_paper_html.py       HTML 质量校验脚本
-```
+- an uploaded paper PDF;
+- a paper title, DOI, arXiv identifier, or official paper page;
+- supplementary material or an official repository tied to an identified paper;
+- an existing paper-reading HTML page produced from an identified paper.
 
-## 来源与协议
+Do not activate it merely because the request contains words such as “paper,” “research,” “review,” “PDF,” “HTML,” or “GitHub.” Route broad discovery, bibliography verification, manuscript writing, full translation, repository-only analysis, and general webpage work to their dedicated workflows.
 
-- 官方来源：`https://github.com/Agentchengfeng/paper-reading-skills`
-- 作者：`成峰 / AI产品自由`
-- 协议：Apache-2.0；复制、改造或二次发布时保留 `LICENSE` 和 `NOTICE.md`。
+## Operating objective
 
-## 任务决策树
+Recover the author's reasoning before polishing wording:
 
 ```text
-用户给论文 PDF / repo / 技术报告 / 论文资料包
-  -> 先读 docs/01-paper-prompt.md
-  -> 若输出 HTML，再读 docs/03-layout-standard.md + docs/02-html-contract.md
-  -> 若涉及核心公式，再读 docs/04-katex-setup.md
-  -> 若涉及类继承、接口实现或调用时序，再读 docs/05-mermaid-diagrams.md
-  -> 交付前运行 validate_paper_html.py
-
-用户给已有 paper-reading HTML
-  -> 先读 docs/02-html-contract.md
-  -> 若是版式或阅读体验问题，再读 docs/03-layout-standard.md
-  -> 若是公式问题，再读 docs/04-katex-setup.md
-  -> 若是 Mermaid / UML 问题，再读 docs/05-mermaid-diagrams.md
-  -> 修改后运行 validate_paper_html.py
-
-用户要求划线、标记、补充解释、作图理解
-  -> 读 docs/02-html-contract.md
-  -> 启动 scripts/bridge.py 写回标记
-  -> bridge 只写 JSONL 和 HTML 标记，不生成解释
-  -> Agent 读取标记后再补解释、图解或正文重组
-
-用户要求“重组 / 整合 / 合并到正文 / 改成新段落”
-  -> 将批注解释融入正文
-  -> 删除对应疑问卡片和解释块
-  -> 有价值的 SVG / formula-card 保留为普通正文内容
+research problem
+  -> limitation of prior approaches
+    -> key design action
+      -> change in information flow or objective
+        -> experimental evidence
+          -> supported conclusion and remaining uncertainty
 ```
 
-## 资源路由
+Read quickly enough to establish the whole argument first. Defer isolated terminology and derivation questions until they affect the central claim, the experiment, or reproducibility.
 
-- 从论文或 repo 生成/重写正文：读 `docs/01-paper-prompt.md`。
-- 创建、修复或优化论文 HTML：读 `docs/03-layout-standard.md`，再读 `docs/02-html-contract.md`。
-- 渲染数学公式（分式/求和/矩阵）：读 `docs/04-katex-setup.md`，按 KaTeX 双层渲染生成 `formula-card`。
-- 表达类继承、接口实现、模块结构或调用时序：读 `docs/05-mermaid-diagrams.md`，用 Mermaid 生成 UML 类图/时序图。
-- 处理划线标记、补充解释、作图或正文重组：读 `docs/02-html-contract.md`。
-- 启动本地标记写回：运行安装路径下的 `scripts/bridge.py`，不要重写 bridge 逻辑。
-- 校验生成的 HTML 质量：运行安装路径下的 `scripts/validate_paper_html.py`，在交付前抓出 formula-card 缺 data-katex、SVG 元素超出 viewBox、Mermaid `<` 未转义等问题。
+## Select the minimum sufficient mode
 
-## 脚本命令
+| User intent | Mode | Required depth |
+|---|---|---|
+| “What does this paper do?” “Is it worth reading?” | Quick screen | Abstract, main figure, conclusion, principal results, quality gate |
+| “Explain the paper / author's idea” | Standard interpretation | Quick screen plus Introduction, method overview, evidence and limitations |
+| “Explain Figure 2 / module / Equation 5” | Focused deep read | Requested local content plus enough surrounding context to avoid distortion |
+| “Derive the formulas / help reproduce it” | Method and reproduction | Full method, notation, tensor/data flow, training and implementation evidence |
+| “Prepare a group-meeting explanation” | Presentation interpretation | Standard interpretation recast as a teachable narrative |
+| “Compare these named papers” | Direct comparison | Apply the same evidence frame to each paper; compare only commensurable claims |
+| “Create or revise the paper-reading HTML” | HTML extension | Complete the relevant reading mode first, then load the HTML references |
 
-从任意用户项目目录运行时，优先使用安装后的绝对路径：
+Do not force the full template when the user asks a narrow question.
+
+## Source acquisition and evidence order
+
+1. Read the paper itself as the primary source.
+2. Inspect page renders for figures, tables, equations, captions, or layouts that text extraction cannot preserve.
+3. Read supplementary material when a claim, experiment, or implementation detail depends on it.
+4. Use the official repository only to clarify configurations, preprocessing, code-path behavior, or reproducibility.
+5. Use external sources only to explain background concepts or verify unstable metadata; label them separately.
+
+Prefer the published or author-provided paper version. When versions differ, state which version was read. Never reconstruct unavailable numbers, equations, captions, or settings from memory.
+
+## Core workflow
+
+### 1. Build a first-pass paper map
+
+Scan the title and publication context, Abstract, main architecture or method figure, principal result tables, Conclusion, and appendix/supplement index.
+
+Record:
+
+- task, inputs, outputs, and evaluation setting;
+- the prior limitation the authors target;
+- the method's one central action and supporting modules;
+- the strongest claimed result;
+- unresolved terms, assumptions, or suspicious claims.
+
+### 2. Read the Abstract as claims, not proof
+
+Extract:
+
+- problem;
+- method and claimed novelty;
+- reported effect;
+- claims that still require verification in the experiments or method.
+
+### 3. Check the experimental evidence before committing to full method reading
+
+Inspect datasets and splits, metrics, baselines, training conditions, added data or pretraining, main results, ablations, statistical stability, efficiency, qualitative analysis, and leakage risks.
+
+Give an explicit reading decision:
+
+- **A — close read:** material problem, substantive method difference, and reasonably sufficient evidence;
+- **B — selective read:** useful idea or experiment, but limited novelty, evidence, or applicability;
+- **C — background only:** relevant context with little need for method-level investment;
+- **D — stop:** weak relevance, unfair comparison, or evidence too incomplete for the user's goal.
+
+This decision is a reading-priority judgment, not an acceptance recommendation.
+
+### 4. Deep-read only what the task justifies
+
+For Introduction, reconstruct the argument from importance to prior limitation to proposed solution.
+
+For each method module, explain:
+
+```text
+purpose -> input -> operation -> output -> connection to other modules -> expected benefit -> validating evidence
+```
+
+For each important equation, explain:
+
+```text
+question answered -> symbols -> operation -> intuition -> role in the whole method -> implementation implication
+```
+
+For Related Work, identify the actual technical line, nearest alternatives, omitted close work, and whether the claimed gap survives comparison.
+
+### 5. Synthesize claims, evidence, and limits
+
+Separate:
+
+- what the authors claim;
+- what the paper directly demonstrates;
+- what supplementary material or repository evidence adds;
+- what is an explanatory inference;
+- what remains unverified.
+
+End with the paper's transferable value for the user's research or presentation goal, without inventing novelty or generality.
+
+## Evidence notation
+
+Cite the narrowest available location, for example:
+
+```text
+[Paper §3.2]
+[Paper Fig. 2]
+[Paper Table 4]
+[Supplement §B]
+[Official repo: configs/train.yaml]
+[External background]
+[Interpretive inference]
+```
+
+Any claim about being better, SOTA, robust, efficient, or generalizable must name the dataset, metric, comparator, magnitude, and fairness conditions when available.
+
+## Output contract
+
+Start with the conclusion the user needs, then show the supporting reasoning. Use the closest structure in [references/output-contracts.md](references/output-contracts.md).
+
+A complete standard interpretation should normally contain:
+
+1. one-sentence positioning;
+2. problem and prior bottleneck;
+3. author's core idea in plain language;
+4. end-to-end processing flow;
+5. experimental setup and strongest evidence;
+6. quality, fairness, and reproducibility judgment;
+7. limitations and unresolved questions;
+8. relevance to the user's current research or presentation.
+
+Use exact values only when verified. Prefer concise paragraphs over mechanical chapter summaries.
+
+## Reference routing
+
+Load only the files required for the current mode:
+
+- Detailed two-pass reading procedure: [references/reading-workflow.md](references/reading-workflow.md)
+- Output structures and comparison template: [references/output-contracts.md](references/output-contracts.md)
+- Evidence, fairness, ablation, and reproducibility checks: [references/evidence-quality.md](references/evidence-quality.md)
+- Remote-sensing-specific leakage and multimodal checks: [references/remote-sensing.md](references/remote-sensing.md)
+- Paper-reading HTML structure and write-back contract: [references/html-contract.md](references/html-contract.md)
+- HTML layout: [references/html-layout.md](references/html-layout.md)
+- Formula rendering: [references/katex.md](references/katex.md)
+- Mermaid diagrams: [references/mermaid.md](references/mermaid.md)
+
+Do not load the HTML, KaTeX, or Mermaid references unless the requested deliverable actually needs them.
+
+## HTML extension
+
+Treat HTML as an optional delivery format, not the skill's main purpose. Only use it for an identified paper and a paper-reading deliverable.
+
+Use [assets/minimal-paper.html](assets/minimal-paper.html) as the starting asset. Before delivery, run:
 
 ```bash
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py dist/ --recursive
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --json
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --contract
-python3 ~/.claude/skills/paper-reading/scripts/validate_paper_html.py paper.html --contract --strict --json
-
-python3 ~/.claude/skills/paper-reading/scripts/bridge.py \
-  --page /absolute/path/to/paper-reading.html \
-  --log /absolute/path/to/paper_annotation_requests.jsonl \
-  --token local-random-token
+python3 scripts/validate_paper_html.py path/to/paper.html --contract --strict --json
 ```
 
-如果当前工作目录正好是 Skill 根目录，也可以使用相对路径：
+The local annotation bridge is optional:
 
 ```bash
-python3 scripts/validate_paper_html.py examples/minimal-paper.html
-python3 scripts/bridge.py --page /absolute/path/to/paper.html --log paper_annotation_requests.jsonl
+python3 scripts/bridge.py --page /absolute/path/to/paper.html --log /absolute/path/to/requests.jsonl --token <local-token>
 ```
 
-## 硬规则
+Never place API keys in the HTML. The bridge records and writes annotation requests; it does not generate explanations.
 
-- 解读开头先写研究目的，再写核心结论。
-- 页面左侧使用内容阅读地图，不做机械章节目录。
-- 稍微复杂的内容默认用 SVG 图解：机制链、流程、对照、公式关系、调度逻辑、瓶颈链和概念间依赖，不能只靠长段文字解释。
-- 核心公式使用 KaTeX 双层渲染：`data-katex` 放 LaTeX 源码，`equation-plain` 放 Unicode 纯文字回退；KaTeX 不可用时显示预渲染 SVG 回退或纯文字回退。详见 `docs/04-katex-setup.md`。
-- 类继承/接口实现/调用时序使用 Mermaid UML 图：`<pre class="mermaid">` 放源码，Mermaid.js 浏览器端渲染；需要 UML 标准符号（空心三角、菱形、生命线）时用 Mermaid 而非手写 SVG。详见 `docs/05-mermaid-diagrams.md`。
-- 划线协作只保留三类动作：`名词讲解`、`逻辑梳理`、`作图理解`。
-- 划线写错时用 bridge 的撤销接口 `DELETE /__paper_undo`(撤销最近一条)或 `?id=mark-x`(撤销指定),会同时回滚 JSONL 和 HTML(删 aside + 还原高亮 span)。
-- 用户说 `重组`、`整合`、`合并到正文`、`改成新段落` 时，把批注内容融入正文，删除对应疑问卡片和解释块；有用 SVG 保留为普通正文图。
-- 本地 HTML 的刷新、DOM 检查和交互验证默认使用 Codex 内置浏览器；验证 URL 使用 localhost，不用 `file://` 代替。
-- 交付 HTML 前必须至少运行一次 validator；需要机器解析时使用 `--json`；需要检查协作页面契约时使用 `--contract`；发布/最终交付验收使用 `--contract --strict`。
+## Completion criteria
 
-## 边界
+Before returning the result, verify that:
 
-- HTML 不放 API key，不直接调用模型。
-- Bridge 只接收标记、写 JSONL、改 HTML；不生成解释。
-- Bridge 建议使用 `--token`；页面请求需带 `X-Paper-Bridge-Token` 或 `Authorization: Bearer <token>`。
-- 允许保留通过 validator 的最小示例和 smoke test；不要新增未验证模板、运行时解释层或伪示例。
+- the response answers the user's requested mode rather than reproducing every section;
+- the central idea is expressed as bottleneck, design action, and mechanism;
+- quality judgments are traceable to experiments or clearly marked as uncertainty;
+- paper facts, repository facts, external background, and inference are distinguishable;
+- figures, tables, and equations used in the explanation were actually inspected;
+- inaccessible or unverified content is disclosed rather than guessed;
+- optional HTML output passes the strict validator.

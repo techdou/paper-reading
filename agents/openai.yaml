@@ -1,4 +1,4 @@
 interface:
-  display_name: "论文协作阅读"
-  short_description: "具体论文/报告/repo 的目的优先解读、HTML 图解、公式卡片、划线写回和正文重组"
-  default_prompt: "使用 $paper-reading 处理用户提供的具体论文、技术报告、论文仓库或已有 paper-reading HTML：先抽取研究目的和核心结论，再按轻量 HTML 契约生成或修改文档式长文；核心公式使用 formula-card，复杂机制使用 SVG/Mermaid；需要划线协作时使用 bridge 写回标记，交付前运行 validator；最终交付优先使用 --contract --strict。不要把它用于泛泛论文搜索、参考文献核验或没有具体材料的普通学术写作。"
+  display_name: "论文精读与证据审查"
+  short_description: "围绕具体论文，先快读判断，再按作者思路、实验依据和公式机制定向精读"
+  default_prompt: "使用 $paper-reading 解读用户明确提供或指认的具体研究论文。先确认任务模式，读取论文正文并实际查看关键 Figure、Table 和 Equation；默认先建立论文地图并检查 Experiment，再决定是否深入 Introduction、Approach、Related Work、补充材料和官方 repo。所有质量判断必须区分作者声称、论文直接证据、repo 事实、外部背景与解释性推断。不要把本 Skill 用于泛文献检索、批量 URL 核验、全文翻译、一般 GitHub review 或普通 HTML 开发。"
