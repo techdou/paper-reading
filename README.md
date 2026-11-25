@@ -47,9 +47,9 @@ paper-reading/
 ## 验证
 
 ```bash
-python3 scripts/validate_skill.py . --json
-python3 tests/smoke_test.py
-python3 scripts/validate_paper_html.py assets/minimal-paper.html --contract --strict --json
+python scripts/validate_skill.py . --json
+python tests/smoke_test.py
+python scripts/validate_paper_html.py assets/minimal-paper.html --contract --strict --json
 ```
 
 若环境已安装 Agent Skills 官方参考验证器，也可以运行：
@@ -63,7 +63,7 @@ skills-ref validate .
 Bridge 默认只绑定 `127.0.0.1`。绑定非回环地址时必须提供 token；浏览器 Origin 默认只允许 `null`、当前本地端口的 `127.0.0.1` 和 `localhost`。
 
 ```bash
-python3 scripts/bridge.py \
+python scripts/bridge.py \
   --page /absolute/path/to/paper.html \
   --log /absolute/path/to/requests.jsonl \
   --token <local-token>

@@ -1,6 +1,6 @@
 ---
 name: paper-reading
-description: "Read and critically explain one specific research paper, or a small explicitly named set for direct comparison, together with directly associated supplementary material. Use when the user provides or identifies a concrete paper by PDF, title, DOI, or arXiv page and asks what problem it solves, the author's core idea, whether it is worth close reading, how experiments support the claims, how a figure/module/formula works, what the limitations or reproducibility risks are, or how to present it in a group meeting. The paper's official repository may be used only as supporting evidence. Also use to revise a paper-reading HTML page previously produced from that paper. Do not use for broad literature discovery, batch paper collection, URL/citation verification, full-paper translation, generic academic writing, standalone repository review, formal peer-review drafting, or general HTML development."
+description: "Read and critically explain one specific research paper, or a small explicitly named set for direct comparison, together with directly associated supplementary material. Use when the user directly specifies a concrete paper (by PDF, title, DOI, or arXiv page) for standalone reading, or when routed here by `research-paper-hub`, to answer what problem it solves, the author's core idea, whether it is worth close reading, how experiments support the claims, how a figure/module/formula works, what the limitations or reproducibility risks are, or how to present it in a group meeting. Multi-step research workflows (literature search + reading + writing/review) route through `research-paper-hub` as the single front door. Do not use for broad literature discovery, batch paper collection, URL/citation verification, full-paper translation, generic academic writing, standalone repository review, formal peer-review drafting, or general HTML development."
 license: Apache-2.0
 metadata:
   version: "1.1.0"
@@ -13,7 +13,7 @@ metadata:
 
 ## Activation contract
 
-Activate this skill only when the task is anchored to a concrete research paper or a small explicitly named comparison set.
+Activate this skill only when the task is anchored to a concrete research paper or a small explicitly named comparison set for standalone reading, or when explicitly delegated a reading step by `research-paper-hub`. Multi-step paper pipelines (discovery → reading → gap/idea → experiments → writing/review) must enter through `research-paper-hub`.
 
 Valid anchors include:
 
@@ -184,13 +184,13 @@ Treat HTML as an optional delivery format, not the skill's main purpose. Only us
 Use [assets/minimal-paper.html](assets/minimal-paper.html) as the starting asset. Before delivery, run:
 
 ```bash
-python3 scripts/validate_paper_html.py path/to/paper.html --contract --strict --json
+python scripts/validate_paper_html.py path/to/paper.html --contract --strict --json
 ```
 
 The local annotation bridge is optional:
 
 ```bash
-python3 scripts/bridge.py --page /absolute/path/to/paper.html --log /absolute/path/to/requests.jsonl --token <local-token>
+python scripts/bridge.py --page /absolute/path/to/paper.html --log /absolute/path/to/requests.jsonl --token <local-token>
 ```
 
 Never place API keys in the HTML. The bridge records and writes annotation requests; it does not generate explanations.
