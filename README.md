@@ -2,86 +2,67 @@
 
 <!-- techdou-show:begin -->
 
-![Paper Reading Skill — 一篇论文，读清方法与证据](.github/readme/techdou-show.webp)
+[English](README.en.md)
 
-从指定论文出发，梳理作者的方法和实验依据，判断哪些结论站得住。需要深挖时，可以沿着公式、补充材料和官方仓库读下去。
-
-**可以这样问**
-
-> 读一下我上传的这篇论文，讲清楚图二的方法，再看看消融实验能支持哪些结论。
+![Paper Reading Skill 项目配图](.github/readme/techdou-show.webp)
 
 <!-- techdou-show:end -->
 
+围绕一篇已确定的论文做循证精读，解释它解决了什么问题、方法怎么运作、实验支持哪些结论。也可比较少量已点名的论文，或整理成组会讲解、教学笔记和复现清单。
 
 ## 适用范围
 
-本 Skill 只处理已经明确的一篇论文，或少量明确命名、需要直接比较的论文。论文可以通过 PDF、标题、DOI、arXiv 页面或官方论文页提供。
+提供 PDF、论文标题、数字对象标识符（DOI）、arXiv 页面或官方论文页，并说明想看哪一部分。可快速判断是否值得精读，也可深入看指定图、公式、训练目标、基线、消融或复现风险。
 
-典型任务包括：
+> 帮我读这篇论文的 Figure 2，按输入到输出解释每一步，再指出哪组实验验证了这部分设计。
 
-- 快速判断论文讲什么、是否值得精读；
-- 梳理作者的核心想法与端到端处理流程；
-- 审查实验设置、基线、公平性、消融和复现风险；
-- 解释指定 Figure、模块、公式和训练目标；
-- 结合论文官方 repo 整理复现清单；
-- 整理成组会或教学讲解；
-- 修订由本 Skill 生成的 paper-reading HTML。
+涉及检索、精读和写作的复合任务，由 [research-paper-hub](https://github.com/techdou-cli/research-paper-hub) 统一组织。泛文献搜索、批量收集、独立的引用核验、全文翻译、通用写作、独立代码审查、正式审稿和普通网页开发各有对应流程。
 
-不适用于泛文献搜索、批量论文收集、URL/DOI 核验、全文翻译、通用学术写作、独立 GitHub review、正式审稿意见或普通网页开发。
+## 阅读方法
+
+优先读论文正文，必要时核对图表页面和补充材料。官方代码只用于确认设置、预处理、实现或复现细节。注明所读版本，把作者主张、论文中的证据、代码确认的事实与推断分开，缺失的信息明确标记。根据问题选择速读、精读或专项核查。
+
+## 安装
+
+将整个目录放入宿主支持的 Agent Skills 目录，以 [SKILL.md](SKILL.md) 为入口。阅读本身需要明确的论文内容或来源。可选的验证脚本和本地 HTML bridge 需要 Python 3。
 
 ## 目录结构
 
-```text
-paper-reading/
-├── SKILL.md
-├── agents/openai.yaml
-├── references/
-│   ├── reading-workflow.md
-│   ├── output-contracts.md
-│   ├── evidence-quality.md
-│   ├── remote-sensing.md
-│   ├── html-contract.md
-│   ├── html-layout.md
-│   ├── katex.md
-│   └── mermaid.md
-├── assets/minimal-paper.html
-├── scripts/
-│   ├── validate_skill.py
-│   ├── validate_paper_html.py
-│   └── bridge.py
-├── evals/evals.json
-└── tests/smoke_test.py
-```
-
-`SKILL.md` 只保留触发边界、核心决策和资源路由；详细方法、输出模板和 HTML 规范按需加载，减少上下文占用。
+- [阅读流程](references/reading-workflow.md)、[输出规范](references/output-contracts.md)和[证据质量检查](references/evidence-quality.md)
+- [遥感任务专项检查](references/remote-sensing.md)
+- [最小 HTML 示例](assets/minimal-paper.html)、[HTML 合约](references/html-contract.md)与[布局](references/html-layout.md)
+- [KaTeX 公式](references/katex.md)与 [Mermaid 图](references/mermaid.md)
+- [宿主元数据](agents/openai.yaml)和[路由回归示例](evals/evals.json)
 
 ## 验证
 
-```bash
+在技能根目录运行：
+
+~~~bash
 python scripts/validate_skill.py . --json
 python tests/smoke_test.py
 python scripts/validate_paper_html.py assets/minimal-paper.html --contract --strict --json
-```
+~~~
 
-若环境已安装 Agent Skills 官方参考验证器，也可以运行：
-
-```bash
-skills-ref validate .
-```
+已安装 Agent Skills 参考验证器时，也可运行 `skills-ref validate .`。
 
 ## HTML bridge
 
-Bridge 默认只绑定 `127.0.0.1`。绑定非回环地址时必须提供 token；浏览器 Origin 默认只允许 `null`、当前本地端口的 `127.0.0.1` 和 `localhost`。
+需要 HTML 阅读稿时，以 [最小示例](assets/minimal-paper.html) 为起点。把下列命令中的路径和本地令牌占位替换为实际值。
 
-```bash
+~~~bash
 python scripts/bridge.py \
   --page /absolute/path/to/paper.html \
   --log /absolute/path/to/requests.jsonl \
   --token <local-token>
-```
+~~~
+
+Bridge 默认监听 `127.0.0.1`。绑定非回环地址时必须配置本地令牌。浏览器 Origin 默认限于 `null` 和当前端口的 `127.0.0.1`、`localhost`。Bridge 把标注请求记录到本地日志，解释内容由 Agent 另行处理。HTML 中不得放入 API 密钥。
 
 ## 版本
 
-当前版本：`1.1.0`。
+当前版本 **1.1.0**，见[版本记录](CHANGELOG.md)。
 
-本项目基于 `Agentchengfeng/paper-reading-skills` 深度改编，协议与来源见 `LICENSE` 和 `NOTICE.md`。
+## 许可证与来源
+
+本项目基于成峰 / AI产品自由的 [Agentchengfeng/paper-reading-skills](https://github.com/Agentchengfeng/paper-reading-skills) 改编，采用 [Apache-2.0](LICENSE)。再分发时保留许可证及 [NOTICE](NOTICE.md) 中的署名。
